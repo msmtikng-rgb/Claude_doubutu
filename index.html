@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>動物あてカード</title>
+<meta name="claude:search" content="動物の特徴や習性が書かれたカードを山札からめくり、右に並ぶ名前から当てはまる動物を選ぶ組み合わせゲーム。パスとヒントのボタン、得点、枚数の切り替えがある。黄色いサバンナの背景にタヌキが顔を出す絵柄。動物クイズ、マッチングゲーム、animal trivia matching game。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffc933,#12343b);--ink:light-dark(#33200f,#fff3d6);--card:light-dark(#fffdf6,#fff3d6);--cink:#33200f;
+--plate:light-dark(#fffdf6,#1f4e57);--red:#d63a1e;--teal:#0d6470;--far:light-dark(#f7ae1e,#1a444c);--near:light-dark(#e08a12,#0c262c);--sun:light-dark(#ffe07a,#24555e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:500 16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip}
+button{font:inherit;font-weight:700;color:inherit;cursor:pointer;border:0;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+:root[data-theme=dark] button:focus-visible{outline-color:#ffc933}
+button:disabled{cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#bg{position:fixed;inset:auto 0 0;width:100%;height:62vh;z-index:-1}
+header,main{max-width:1080px;margin:auto;padding-inline:16px}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding-block:16px 4px}
+h1{font:400 clamp(24px,5vw,38px)/1.1 "Mochiy Pop One","Zen Maru Gothic",sans-serif;margin:0;flex:1 1 auto}
+#lv{display:flex;gap:4px}
+#lv button{min-height:44px;padding:0 14px;border-radius:22px;background:none}
+#lv [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#sc{display:flex;gap:18px;margin:0;font-weight:700}
+#sc b{font:400 22px/1 "Mochiy Pop One",sans-serif}
+</style>
+<svg id="bg" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<circle cx="250" cy="250" r="200" fill="var(--sun)"/>
+<path d="M0 330Q200 260 420 320T820 300T1200 330V500H0Z" fill="var(--far)"/>
+<g fill="var(--near)"><path d="M936 440Q950 340 925 270L940 262Q956 300 960 330Q975 290 1000 262L1012 270Q975 340 972 440Z"/>
+<path d="M820 262Q850 205 930 214Q980 180 1040 212Q1110 214 1130 262Q975 285 820 262Z"/>
+<path d="M0 420Q300 360 620 415T1200 400V500H0Z"/></g></svg>
+<header><h1>動物あてカード</h1>
+<div id="lv" role="group" aria-label="カードの枚数"><button id="l8" data-n="8">8枚</button><button id="l12" data-n="12">12枚</button><button id="l20" data-n="20">20枚</button></div>
+<p id="sc"><span>残り <b id="left"></b>枚</span><span><b id="pt"></b> 点</span></p></header>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;align-items:start;padding-bottom:32px}
+#L{position:sticky;top:8px}
+#tan{display:block;width:min(62%,210px);margin:0 auto max(-10.8%,-37px);position:relative}
+#tan .e{display:none}#tan .up{display:inline}
+#L.ok #tan .up,#L.ng #tan .up{display:none}#L.ok .eo,#L.ng .en{display:inline}
+#deck{position:relative;margin:0 8px 8px 0}
+#deck::before,#deck::after{content:"";position:absolute;inset:0;border-radius:18px;background:var(--teal);border:3px solid #fffdf6;transform:translate(7px,7px)}
+#deck::after{transform:translate(3.5px,3.5px)}
+#deck.last::before,#deck.last::after{display:none}
+#card{position:relative;z-index:1;width:100%;min-height:clamp(290px,44vw,390px);border-radius:18px;padding:clamp(14px,3vw,30px);background:var(--card);color:var(--cink);border:3px solid #fffdf6;display:flex;flex-direction:column;justify-content:center;text-align:left}
+#card.back{background:var(--teal);color:#fff;align-items:center;gap:10px;font:400 clamp(17px,3vw,24px)/1.4 "Mochiy Pop One",sans-serif;text-align:center}
+#card.back svg{width:min(60%,130px)}
+#card.flip{animation:f .28s ease-out}@keyframes f{from{transform:scaleX(.05)}}
+#card.shake{animation:s .3s}@keyframes s{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.q{font-weight:900;font-size:clamp(17px,3.1vw,27px);line-height:1.5;margin:0}
+.h{margin:12px 0 0;padding-top:10px;border-top:2px dashed #c9b48c;font-size:clamp(14px,2vw,17px);line-height:1.55}
+.h b{color:var(--teal)}
+.a{font:400 clamp(17px,4vw,34px)/1.25 "Mochiy Pop One",sans-serif;margin:0 0 8px;color:var(--red)}
+#card ul{margin:0;padding-left:1.1em;font-size:clamp(14px,2vw,17px);line-height:1.55}#card li+li{margin-top:6px}
+#msg{min-height:3.2em;margin:14px 0 8px;font-weight:700;line-height:1.5;font-size:15px}
+#act{display:flex;flex-wrap:wrap;gap:8px}
+#act button{flex:1 1 70px;min-height:50px;border-radius:14px;padding:6px;line-height:1.25}
+#pass{background:var(--plate)}#hint{background:var(--teal);color:#fff}#next{background:var(--red);color:#fff}
+#act button:disabled{opacity:.5}
+#act [hidden]{display:none}
+#N{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:6px;padding:0;margin:0;list-style:none}
+#N button{width:100%;height:100%;min-height:44px;padding:4px 8px;border-radius:10px;background:var(--plate);font-size:clamp(13px,2.2vw,17px);line-height:1.3;text-align:left}
+@media(hover:hover){#N button:enabled:hover{background:var(--teal);color:#fff}}
+#N .no{text-decoration:line-through;opacity:.6}
+#N .got{background:var(--red);color:#fff;opacity:1}
+@media(min-width:640px){main{gap:28px}#N button{min-height:52px;padding:6px 14px}}
+</style>
+<main><section id="L" aria-label="山札">
+<svg id="tan" viewBox="0 0 200 130" aria-hidden="true">
+<path d="M38 52Q22 12 50 10Q72 14 78 36ZM162 52Q178 12 150 10Q128 14 122 36Z" fill="#5a3a22"/><path d="M46 40Q38 22 52 20Q62 24 66 36ZM154 40Q162 22 148 20Q138 24 134 36Z" fill="#e9b98a"/>
+<path d="M100 22Q164 22 176 88Q180 130 100 130Q20 130 24 88Q36 22 100 22Z" fill="#a9713f"/>
+<path d="M100 22Q164 22 176 88Q180 130 100 130Q160 100 100 22Z" fill="#8f5c31"/>
+<path d="M32 84Q50 50 88 66Q92 92 62 102Q36 106 32 84ZM168 84Q150 50 112 66Q108 92 138 102Q164 106 168 84Z" fill="#3d2616"/>
+<ellipse cx="100" cy="100" rx="30" ry="22" fill="#f3dcb8"/><ellipse cx="100" cy="88" rx="10" ry="7" fill="#26160c"/>
+<g class="e up"><circle cx="68" cy="80" r="10" fill="#fff"/><circle cx="132" cy="80" r="10" fill="#fff"/><circle cx="69" cy="83" r="6" fill="#1b0f08"/><circle cx="131" cy="83" r="6" fill="#1b0f08"/></g>
+<g class="e eo" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M57 84Q68 68 79 84M121 84Q132 68 143 84"/></g>
+<g class="e en" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M58 73L77 81L58 89M142 73L123 81L142 89"/></g></svg>
+<div id="deck"><button id="card"></button></div>
+<p id="msg" role="status"></p>
+<div id="act"><button id="pass">パス</button><button id="hint">ヒント</button><button id="next">次をめくる</button></div>
+</section><ul id="N" aria-label="動物の名前"></ul></main>
+<script>
+{
+// [名前, 特徴・習性3つ]。出題には3つのうち1つをランダムに使う
+const A=[
+["カモノハシ","卵を産むのに、子は母乳で育てる","くちばしで、獲物が出す弱い電気を感じとる","オスは後ろ足に、毒を出す蹴爪をもつ"],
+["コアラ","ほぼユーカリの葉だけを食べて暮らす","指先に、人間とよく似た指紋がある","離乳のころの子は、母親が出す特別なふんを食べる"],
+["ナマケモノ","ふだんは木の上にいて、週に1回ほど、ふんをしに地上へおりる","毛に藻が生えて、体が緑がかって見えることがある","枝にぶら下がって暮らし、食べた葉を何日もかけて消化する"],
+["キリン","首の骨の数は、人間と同じ7個","オスどうしは、首を振り回してぶつけ合う","青黒くて長い舌で、高い枝の葉をからめとる"],
+["ゾウ","骨のない鼻を、手のように器用に使う","年長のメスが群れを率いて、水場へ導く","大きな耳をうちわのように動かして、体の熱を逃がす"],
+["カバ","赤っぽい汁を皮膚から出して、肌を守る","昼は水の中で休み、夜になると陸で草を食べる","口を150度近くまで開けて、相手をおどす"],
+["ラクダ","背中に脂肪をためて、食べ物の少ない土地を旅する","鼻の穴を閉じて、砂が入るのを防ぐ","一度に100リットルほどの水を飲むことがある"],
+["ホッキョクグマ","毛は白く見えるが、その下の肌は黒い","氷にあいた呼吸穴のそばで、アザラシを待ちぶせる","海に浮かぶ氷の上を歩き回って狩りをする"],
+["パンダ","白黒のクマの仲間で、手首の骨の出っぱりを6本目の指のように使う","クマの仲間なのに、食べるのはほとんど竹","親は100kg前後あるのに、生まれたての子は100gほど"],
+["カンガルー","ゆっくり歩くとき、尾を5本目の足のように使う","オスどうしは、尾で体を支えて両足で蹴り合う","後ろ足で跳ねて進み、後ろ向きに進むのは苦手"],
+["ラッコ","腹の上に石をのせ、貝を打ちつけて割る","海藻を体に巻きつけ、流されないようにして休む","寒い海で暮らすため、動物の中でも特に毛が密に生えている"],
+["ビーバー","木をかじり倒して、川にダムをつくる","前歯に鉄分が含まれていて、オレンジ色をしている","平たい尾で水面をたたき、仲間に危険を知らせる"],
+["ハリネズミ","危険を感じると丸まり、背中の数千本のとげで身を守る","気になるにおいに出会うと、泡立てたつばを自分のとげに塗る","夜の庭で虫やミミズを探し、寒い地方では冬眠する。体はとげだらけ"],
+["アルマジロ","皮膚が変化した骨の板で、よろいのように体をおおう","いつも一卵性の四つ子を産む種類がいる","名前は、スペイン語の「よろいを着た小さなもの」から来ている"],
+["コウモリ","哺乳類でただひとつ、羽ばたいて空を飛べる","超音波のはね返りで、飛んでいる虫の位置を知る","洞窟の天井などに、逆さまにぶら下がって眠る"],
+["イルカ","仲間を呼び分ける、名前のような口笛音をもつ","額にある脂肪のかたまりで、音を束ねて前へ飛ばす","口先に海綿をかぶせて、海底の魚を探す群れがいる"],
+["シロナガスクジラ","今生きている動物の中で、最も大きくて重い","大量の海水ごとオキアミを飲みこみ、ひげ板でこしとる","生まれたときの体長が、すでに7mほどある"],
+["チーター","陸を走る動物の中で最も速い","目頭から口もとへ、涙のあとのような黒い線がある","爪が出たままに近く、スパイクのように地面をとらえる"],
+["ライオン","ネコ科では珍しく、群れをつくって暮らす","オスだけに、首まわりの長い毛が生える","狩りの多くはメスが担う。吠え声は数km先まで届く"],
+["トラ","毛をそっても、皮膚にしま模様が残っている","ネコ科の中で最も大きく、水に入って泳ぐのも好き","単独で森にすみ、耳の裏に白い丸模様がある"],
+["シマウマ","草を食べる動物で、しま模様には虫を寄せつけにくい効果があるとされる","ひづめのある草食動物で、アフリカの草原をヌーと一緒に大移動する","ウマの仲間だが、家畜としては広まらなかった"],
+["カピバラ","世界で最も大きいネズミの仲間","指の間に小さな水かきがあり、敵が来ると水へ逃げこむ","南米の水辺に群れですみ、鳥が背中に乗っても気にしない"],
+["ミーアキャット","仲間が食べ物を探す間、交代で立って見張りをする","子に、毒針をとったサソリを渡して狩りを覚えさせる","朝は巣穴の前に立ち、腹を太陽に向けて温まる"],
+["ハダカデバネズミ","哺乳類なのに、1匹の女王を中心にアリのような社会をつくる","体は小さいのに30年以上生きることがある","地下のトンネルにすみ、酸素がない状態に十数分耐えられる"],
+["スカンク","尻から、とても臭い液を相手めがけて飛ばす","攻撃の前に、足を踏み鳴らして警告する","体の白黒模様が「近づくな」という合図になっている"],
+["フクロウ","目玉をほとんど動かせないかわりに、首が約270度回る","羽のふちがギザギザで、ほとんど音を立てずに飛ぶ","左右の耳の高さがずれた種類がいて、音だけで獲物の位置がわかる"],
+["コウテイペンギン","真冬に、オスが足の上で2か月ほど卵を温め続ける","吹雪の中、大勢で体を寄せ合い、場所を入れ替わりながら寒さをしのぐ","鳥なのに、500mより深く潜った記録がある"],
+["フラミンゴ","羽の色は、食べ物に含まれる色素からきている","頭を上下逆さまにして、くちばしで水から食べ物をこしとる","親は、のどの奥から出る赤いミルクをひなに与える"],
+["ハチドリ","鳥の中でも珍しく、後ろ向きに飛べる","空中で止まったまま、花の蜜を吸う","とても小さく、夜は体温を大きく下げてエネルギーを節約する"],
+["キツツキ","1秒間に十数回以上の速さで、頭を打ちつける","舌が長く、つけ根が頭の骨をぐるりと回りこんでいる","固い尾羽をつっかえ棒にして、幹に縦にとまる"],
+["カメレオン","左右の目を、別々の方向に動かせる","体の長さを超えるほど舌を伸ばして、虫をとる","相手への合図や気分、体温の調節で体の色が変わる"],
+["タコ","腕は8本で、心臓が3つあり、血は青い","体に骨がなく、わずかなすき間を通り抜ける","神経細胞の半分以上が、腕に集まっている"],
+["タツノオトシゴ","オスが腹の袋で卵を守り、子を産み出す","魚なのに、立った姿勢で泳ぐ","尾を海草に巻きつけ、小さなエビなどを吸いこむ"],
+["オオアリクイ","歯が1本もなく、60cmほどの舌で虫をなめとる","長い爪を守るため、前足はこぶしをつくようにして歩く","眠るとき、ふさふさの大きな尾を毛布のように体にかける"],
+["ニホンザル","雪の中、温泉に入る群れがいる","イモを海水で洗って食べる習慣が、群れに広まった例がある","人間を除く霊長類の中で、最も北にすむ"],
+["フェネック","砂漠にすみ、体は小さいのに耳は長いもので15cmほどもある","足の裏まで毛が生えていて、熱い砂の上を歩ける","イヌ科で最も小さく、砂漠に巣穴を掘ってすむ"],
+["ダチョウ","鳥の中で最も体が大きく、飛べないかわりに時速70kmほどで走る","足の指が2本しかない","目玉ひとつが、自分の脳より大きい"],
+["カラス","人の顔を覚え、いやなことをした相手を警戒し続ける","硬いクルミを車道に置き、車にひかせて割ることがある","小枝や葉を加工して、虫を引き出す道具をつくる種類がいる"],
+["ツバメ","泥と枯れ草を集めて、家の軒下などに巣をつくる","春になると南の国から日本へ渡ってきて、子育てをする","飛びながら虫をとり、水も飛んだまま水面からすくって飲む"],
+["カッコウ","ほかの鳥の巣に卵を産み、子育てを任せる","かえったひなは、巣にあるほかの卵を背中で押し出す","オスの鳴き声が、そのまま名前の由来になっている"],
+["カワセミ","枝から水に飛びこんで、小魚をくちばしでとらえる","くちばしの形が、新幹線の先頭部分の設計に生かされた","オスがメスに小魚を贈って求愛する。背中は光る青色"],
+["クジャク","オスは長い飾り羽を扇のように広げて、メスに見せる","オスの長い飾り羽は、毎年抜けて生え変わる","目玉のような模様の羽をもち、毒ヘビを食べることもある"],
+["ハヤブサ","獲物めがけて急降下するときの速さは、時速300kmを超える","飛んでいる鳥を、空中で蹴り落としてつかまえる","タカに似ているが、遺伝子を調べるとインコやスズメに近い"],
+["オウム","頭に、立てたり寝かせたりできる冠のような羽がある","人の言葉をまねることがあり、頭の飾り羽で気分を表す","くちばしを3本目の足のように使って木を登り、硬い種も割る"],
+["ライチョウ","羽の色が、冬は真っ白、夏は茶色っぽく変わる","日本では高い山にだけすみ、特別天然記念物になっている","足の指まで羽毛におおわれていて、雪の上を歩きやすい"],
+["キーウィ","鳥では珍しく、鼻の穴がくちばしの先にある","体のわりにとても大きな卵を産み、重さは母親の2割ほどになる","ニュージーランドの森にすむ飛べない鳥で、夜に歩き回る"],
+["ハシビロコウ","何時間もほとんど動かずに、魚が浮いてくるのを待つ","木靴のような形の、幅の広いくちばしをもつ","アフリカの湿地に1羽で立ち、ハイギョなどの大きな魚をねらう"],
+["ペリカン","のどの大きな袋で、魚を水ごとすくいとる","仲間と並んで泳ぎ、魚を浅瀬へ追いこむ種類がいる","暑いときは、のどの袋を震わせて体を冷やす"],
+["アホウドリ","細長い翼で風に乗り、ほとんど羽ばたかずに海の上を飛び続ける","翼を広げると3mを超える種類がいる","巣立った若鳥は、何年も陸に戻らず海で暮らす"],
+["オシドリ","仲のよい夫婦のたとえに使われるが、相手は毎年のように変わる","木の高い穴に巣をつくり、ひなはそこから地面へ飛び降りる","オスは派手な色で、イチョウの葉のような形の羽が立っている"],
+["シャチ","群れごとに、鳴き声に方言のような違いがある","何頭かで波を起こし、氷の上のアザラシを海へ落とす","海の食物連鎖の頂点にいて、クジラやサメをおそうこともある"],
+["ジュゴン","浅い海の底で海草を食べ、細長い食べあとを残す","人魚伝説のモデルになったといわれる","海で暮らす草食の哺乳類で、クジラよりゾウに近い"],
+["セイウチ","オスにもメスにも長い牙があり、氷に引っかけて海から上がる","口のまわりの硬いひげで、海底の貝を探りあてる","北の海で、岸や氷の上に大群で折り重なって休む"],
+["アザラシ","耳たぶがなく、陸では腹ばいで体をくねらせて進む","後ろ足を左右に振って泳ぎ、陸で後ろ足を前に曲げられない","厚い氷に爪や歯で穴をあけ、息つぎに使う種類がいる"],
+["アシカ","小さな耳たぶがあり、陸では前足で体を起こして歩く","前足を翼のように動かして泳ぐ","ひれのような4本の足で歩け、ショーでボールを鼻先にのせる芸でも知られる"],
+["サイ","角は骨ではなく、人間の爪と同じ成分でできている","目はあまりよくないが、耳と鼻がするどい","泥を浴びて肌を守る。角をねらう密猟で数が減った"],
+["ゴリラ","両手で胸をたたき、大きな音を響かせる","大人になったオスは、背中の毛が銀白色になる","霊長類の中で最も体が大きく、おもに植物を食べる"],
+["チンパンジー","細い枝をアリ塚に差しこんで、シロアリを釣って食べる","ボノボと並んで、人間に最も近い動物","石を台とハンマーのように使って、硬い木の実を割る群れがいる"],
+["オランウータン","名前は、マレー語の「森の人」から来ている","力の強いオスは、顔の両側に大きなひだが張り出す","ほとんど木の上で暮らし、母親は7年前後も子の世話をする"],
+["オオカミ","遠吠えで、離れた仲間と連絡をとり合う","1組の夫婦と子を中心にした群れで、大きな獲物を追う","イヌと祖先が同じで、日本では100年以上前に姿を消した"],
+["キツネ","雪の下のネズミの音を聞きつけ、跳び上がって頭から突っこむ","日本では、稲荷神社の使いとされている","イヌ科なのに、瞳がネコのように縦に細くなる"],
+["タヌキ","仲間と同じ場所にふんをして、ためておく","とても驚くと、気を失ったように動かなくなることがある","イヌ科の動物で、日本の昔話では人を化かす役が多い"],
+["アライグマ","前足の感覚がするどく、水の中を手探りして食べ物を見つける","北アメリカから日本に持ちこまれ、野生化して問題になっている","目のまわりが黒く、尾にはしま模様がある。手先が器用"],
+["レッサーパンダ","相手をおどすとき、後ろ足で立って前足を上げる","もともと「パンダ」とよばれていたのは、この動物のほう","木登りが得意で竹の葉を食べ、赤茶色の体にしま模様の尾をもつ"],
+["ヤマアラシ","背中の長い針を逆立て、後ろ向きに突進する","針は抜けやすく、刺さると相手の体に残る","尾の針を振って音を鳴らし、相手をおどす。ネズミの仲間"],
+["センザンコウ","哺乳類なのに、全身が硬いうろこでおおわれている","うろこをねらう密猟で、世界的に取引が禁止されている","体を丸めるとうろこの玉になり、アリやシロアリを食べる"],
+["ムササビ","足の間の膜を広げ、木から木へと滑空する","葉を折りたたんでかじるので、食べあとに左右対称の穴が残る","夜に活動し、木の穴にすむ。広げた姿は座布団にたとえられる"],
+["リス","地面に埋めた木の実を食べ残し、そこから芽が出ることがある","松ぼっくりをかじったあとが、エビフライのような形になる","木の幹を、頭を下にしたまま駆けおりることができる"],
+["モグラ","前足がシャベルのように外を向いている","トンネルを見回り、落ちてきたミミズを食べる","目はほとんど見えず、鼻先の感覚を頼りに土の中で暮らす"],
+["トナカイ","シカの仲間では珍しく、メスにもふつうに角が生える","雪を掘って、下にある地衣類を食べる","北の寒い土地で、昔から人のそりを引いてきた"],
+["ウマ","立ったままうとうと眠ることができる","足先は中指1本だけが発達し、そこに大きなひづめがある","人を乗せて走り、耳の向きで気分がわかる"],
+["ネコ","高い所から落ちても、空中で体をひねって足から着地する","人にはよく鳴きかけるが、大人どうしではあまり鳴き合わない","穀物を荒らすネズミをとるうちに、人と暮らすようになったとされる"],
+["イヌ","人間が最初に飼いならした動物とされる","人が指さした方向を見て、意味を読みとれる","鼻の表面の模様が1頭ごとに違う。においをかぎ分ける仕事でも活躍する"],
+["ウサギ","自分が出したやわらかいふんを、もう一度食べて栄養をとる","危険を感じると、後ろ足で地面を強くたたく","上の前歯の裏側に、小さな前歯がもう1組ある"],
+["ヒョウ","しとめた獲物を木の上へ引き上げ、横取りを防ぐ","黒い毛色で生まれたものは「クロ」をつけてよばれる","アフリカの草原からアジアの森まで、広い地域にすむ斑点模様のネコ科"],
+["ユキヒョウ","体と同じくらい長い尾を、寒いときに体へ巻きつける","大型のネコ科なのに、ガオーと吠えることができない","アジアの高い山の岩場にすみ、急な斜面を跳び回る"],
+["ハイエナ","人の笑い声のような声で鳴く種類がいる","骨までかみ砕いて食べ、ふんが白っぽくなる","メスのほうが体が大きく、群れの上に立つ種類がいる"],
+["ウォンバット","サイコロのような四角いふんをする","おなかの袋の口が後ろ向きで、穴を掘っても土が入らない","硬い尻で巣穴の入り口をふさぎ、敵を防ぐ"],
+["ウミガメ","夜の砂浜で産卵し、目から涙のような塩水を流す","砂の温度によって、生まれる子がオスかメスかが決まる","海を長く旅したあと、生まれた浜の近くへ戻って産卵する"],
+["ゾウガメ","陸にすみ、100年を超えて生きることがある","食べ物や水がなくても、1年近く生きられるといわれる","すむ島によって、甲羅の形が違う"],
+["ワニ","母親が、生まれた子を口に入れて水辺まで運ぶ","かむ力はとても強いのに、口を開く力は弱い","歯が何度も生え変わり、水面に目と鼻だけ出して獲物を待つ"],
+["ヤモリ","足の裏の細かい毛で、壁や天井にはりつく","まぶたがなく、目の汚れを舌でなめてとる","家の虫を食べることから「家を守る」という字があてられる"],
+["コモドドラゴン","世界で最も大きいトカゲ","かんだ相手に、血が固まりにくくなる毒を入れる","インドネシアの島にすみ、メスだけで子をつくった例がある"],
+["ガラガラヘビ","尾の先を細かく震わせ、音を出して警告する","顔にあるくぼみで獲物の体温を感じとり、毒牙でかみつく","脱皮するたびに、尾の先の節が増える"],
+["エリマキトカゲ","首のまわりの大きな皮膚を、傘のように広げておどす","逃げるとき、後ろ足2本で立って走る","オーストラリアなどの森で、ふだんは木の幹にとまっている"],
+["カエル","口からではなく、皮膚から水を吸いこむ","食べ物を飲みこむとき、目玉を引っこめて押しこむ","子どものころは水中でえら呼吸をし、大人になると尾が消える"],
+["ウーパールーパー","大人になっても、首の横にえらが残っている","足を失っても、骨ごと元どおりに生えてくる","メキシコの湖だけにいる両生類で、野生では絶滅が心配されている"],
+["サケ","生まれた川のにおいをたよりに、海から戻ってくる","身が赤いのは食べ物の色素のためで、分類では白身魚","川をさかのぼって産卵し、そのあと一生を終える種類が多い"],
+["ジンベエザメ","世界で最も大きい魚","大きな口で海水ごとプランクトンを吸いこむ","背中の白い点の並び方が、1匹ごとに違う"],
+["マンボウ","海面で横になって、浮かんでいることがある","ふつうの魚にある尾びれがなく、体の後ろが切れたような形をしている","上下に長いひれを動かして泳ぎ、体の中に数千万個以上の卵をもつことがある"],
+["フグ","水を大量に飲みこんで、体を丸くふくらませる","強い毒は、おもに食べ物から体にたまったもの","海底の砂に、幾何学模様の円い巣をつくる種類がいる"],
+["デンキウナギ","600ボルトを超える電気を出すことがある","体の大部分が、電気を起こす器官でできている","南米の川にすむ魚で、水面に口を出して空気を吸う"],
+["クマノミ","毒のあるイソギンチャクの中を、すみかにしている","群れで一番大きいメスがいなくなると、オスがメスに変わる","オレンジ色の体に白い帯があり、オスが卵の世話をする"],
+["トビウオ","敵から逃げるとき水面から飛び出し、長いと400mほど滑空する","大きな胸びれを、翼のように広げる","卵は「とびこ」、干したものは「あごだし」として食べられている"],
+["チョウチンアンコウ","頭から伸びた突起の先が光り、獲物をおびき寄せる","頭の先の光は、すみついた細菌が出している","深い海にすみ、オスはメスよりはるかに小さい"],
+["イカ","水を勢いよく吹き出して、後ろ向きに泳ぐ","腕のうち2本は長く伸び、獲物をつかまえるのに使う","体の中に、貝殻のなごりの薄い板や甲がある"],
+["ヒトデ","口から胃を外に出して、貝の身を溶かして食べる","腕の先に、明るさを感じる簡単な目がある","体の裏にある無数の細い管のような足で、ゆっくり進む"],
+["カブトガニ","青い血が、薬に細菌の毒が混じっていないかを調べるのに使われてきた","名前に反して、クモやサソリに近い","2億年以上前から姿がほとんど変わらず、「生きた化石」とよばれる"],
+["ヤドカリ","成長すると、大きな貝殻を探して引っ越す","やわらかい腹を守るため、巻き貝の殻に入って暮らす","背負った殻にイソギンチャクをつけて、身を守る種類がいる"],
+["ミツバチ","8の字を描くダンスで、花のある方向と距離を仲間に伝える","働くのはすべてメスで、オスは花の蜜を集めない","体から出したロウで、六角形の部屋が並ぶ巣をつくる"]];
+const X={8:10,12:15,20:24},$=i=>document.getElementById(i);
+const sh=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.floor(Math.random()*i--);[a[i],a[j]]=[a[j],a[i]]}return a};
+let S,best={};
+try{best=JSON.parse(localStorage.getItem('animal-best'))||{}}catch{}
+const deal=n=>{const p=sh(A.keys()).slice(0,X[n]);
+ S={n,names:[...p].sort((a,b)=>A[a][0].localeCompare(A[b][0],'ja')),deck:p.slice(0,n).map(a=>({a,f:sh([1,2,3]),h:0,m:[]})),done:[],ph:'back',msg:'',mood:''};draw()};
+const pts=c=>Math.max(1,3-c.h-c.m.length),sum=()=>S.done.reduce((t,c)=>t+c.p,0);
+const paw='<svg viewBox="0 0 100 100" aria-hidden="true" fill="#ffc933"><ellipse cx="50" cy="68" rx="25" ry="20"/><ellipse cx="17" cy="46" rx="10" ry="14" transform="rotate(-25 17 46)"/><ellipse cx="38" cy="25" rx="11" ry="16"/><ellipse cx="62" cy="25" rx="11" ry="16"/><ellipse cx="83" cy="46" rx="10" ry="14" transform="rotate(25 83 46)"/></svg>';
+function draw(fx){
+ const c=S.deck[0],ph=S.ph,k=$('card'),n=S.deck.length-(ph=='ok');
+ $('left').textContent=n;$('pt').textContent=sum();
+ document.querySelectorAll('#lv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n==S.n));
+ $('L').className=S.mood;$('deck').className=S.deck.length<2?'last':'';
+ k.className=ph=='back'?'back':'';
+ if(fx){void k.offsetWidth;k.classList.add(fx)}
+ k.disabled=ph=='open'||ph=='end';
+ if(ph=='back')k.innerHTML=paw+'<span>山札をめくる</span>';
+ if(ph=='open'){const nm=A[c.a][0];
+  k.innerHTML=`<p class="q">${A[c.a][c.f[0]]}</p>`+(c.h>0?`<p class="h"><b>ヒント1</b><br>${A[c.a][c.f[1]]}</p>`:'')+(c.h>1?`<p class="h"><b>ヒント2</b><br>「${nm[0]}」で始まる${nm.length}文字</p>`:'')}
+ if(ph=='ok')k.innerHTML=`<p class="a">${A[c.a][0]}</p><ul>${c.f.map(f=>`<li>${A[c.a][f]}</li>`).join('')}</ul>`;
+ if(ph=='end'){const r=S.done.filter(d=>d.p<3);
+  k.innerHTML=`<p class="a">${sum()}点 / ${S.n*3}点</p><p class="h" style="border:0;padding:0;margin:0">ヒントなしの一発正解 ${S.n-r.length}枚<br>${S.n}枚での最高点 ${best[S.n]||0}点</p>`+(r.length?`<p class="h"><b>手こずった動物</b><br>${r.map(d=>A[d.a][0]).join('、')}</p>`:'')}
+ $('msg').textContent=S.msg||(ph=='back'?'めくって出た特徴に合う動物を選んでください。1枚3点、ヒントと間違いは1回ごとに1点減ります。':'');
+ $('pass').hidden=$('hint').hidden=ph=='ok'||ph=='end';$('next').hidden=!(ph=='ok'||ph=='end');
+ $('pass').disabled=ph!='open'||S.deck.length<2;$('hint').disabled=ph!='open'||c.h>1;
+ $('hint').textContent=ph=='open'?`ヒント（残り${2-c.h}）`:'ヒント';
+ $('next').textContent=ph=='end'?'もう一度あそぶ':n?'次をめくる':'結果を見る';
+ const got=S.done.map(d=>d.a);
+ [...$('N').children].length==S.names.length&&$('N').dataset.k==S.names.join()||($('N').innerHTML=S.names.map(a=>`<li><button data-a="${a}">${A[a][0]}</button></li>`).join(''),$('N').dataset.k=S.names.join());
+ $('N').querySelectorAll('button').forEach(b=>{const a=+b.dataset.a,g=got.includes(a),x=ph=='open'&&c.m.includes(a);b.className=g?'got':x?'no':'';b.disabled=g||x||ph=='end'});
+}
+const step=()=>{S.mood=S.msg='';
+ if(S.ph=='end')return deal(S.n);
+ if(S.ph=='ok')S.deck.shift();
+ if(!S.deck.length){S.ph='end';S.mood='ok';if(sum()>(best[S.n]||0)){best[S.n]=sum();S.msg='最高点を更新しました。';try{localStorage.setItem('animal-best',JSON.stringify(best))}catch{}}}
+ else S.ph='open';
+ draw('flip')};
+$('card').onclick=step;$('next').onclick=step;
+$('pass').onclick=()=>{S.deck.push(S.deck.shift());S.mood='';S.msg='カードを山札の一番下に戻しました。';draw('flip')};
+$('hint').onclick=()=>{S.deck[0].h++;S.mood=S.msg='';draw()};
+$('lv').onclick=e=>{const n=e.target.dataset.n;n&&deal(+n)};
+$('N').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const a=+b.dataset.a,c=S.deck[0];
+ if(S.ph!='open'){S.msg='先に山札をめくってください。';return draw()}
+ if(a==c.a){c.p=pts(c);S.done.push(c);S.ph='ok';S.mood='ok';S.msg=`正解。${c.p}点`;draw('flip')}
+ else{c.m.push(a);S.mood='ng';S.msg=`${A[a][0]}ではありません。`;draw('shake')}};
+const start=d=>{if(d&&d.S){S=d.S;draw()}else deal(12)},hot=window.claude?.hot;
+hot?.snapshot?.(()=>({S}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
